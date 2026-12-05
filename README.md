@@ -2,7 +2,7 @@
 
 基于 Spring Boot 3.5.16 + JDK 21（虚拟线程）+ MyBatis-Plus + Sa-Token + Redisson 的大学选课系统后端工程，支持学生/教师/管理员三种角色，覆盖三阶段选课（预选志愿抽签 → 补选先到先得 → 候补自动递补）、冲突检测、成绩、培养方案、评教等完整业务。
 
-配套前端工程：`../dxxkxtVue`（Vue 3 + Vite + Element Plus + ECharts，所有接口统一封装在 `src/api/index.js`，页面不直接发请求）。
+配套前端工程：`dxxkxtVue`（Vue 3 + Vite + Element Plus + ECharts）。
 
 ## 技术栈
 
@@ -30,11 +30,9 @@
 按顺序执行（含建库、业务表与演示数据）：
 
 ```sql
-source sql/dxxkxt.sql;     -- 基础框架表 + 种子账号
-source sql/business.sql;   -- 21 张业务表 + 演示数据 + user 表扩展字段
+dxxkxt.sql;     -- 基础框架表 + 种子账号
+business.sql;   -- 21 张业务表 + 演示数据 + user 表扩展字段
 ```
-
-> 中文路径下 mysql `source` 可能失败，可先复制到临时目录再执行。
 
 ### 3. 打包与运行
 
@@ -55,8 +53,6 @@ java -jar boot/target/dxxkxt.jar
 | admin | 管理员 | 123456 |
 | teacher / teacher01~10 | 教师 | 123456 |
 | student / student01~60 | 学生 | 123456 |
-
-> 登录需要图形验证码（`POST /passwordLogin/picCodeStream` 返回图片流与 `Captcha-Key` 响应头，IP 限流 1 秒 3 次）。
 
 ## 工程结构
 
