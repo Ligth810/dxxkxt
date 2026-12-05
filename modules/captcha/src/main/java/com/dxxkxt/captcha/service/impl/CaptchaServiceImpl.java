@@ -2,15 +2,11 @@ package com.dxxkxt.captcha.service.impl;
 
 import cn.hutool.captcha.AbstractCaptcha;
 import cn.hutool.captcha.generator.CodeGenerator;
-import cn.hutool.core.util.RandomUtil;
 import com.dxxkxt.captcha.service.CaptchaService;
 import com.dxxkxt.common.captcha.enums.CaptchaType;
 import com.dxxkxt.common.captcha.properties.CaptchaProperties;
 import com.dxxkxt.common.core.constant.GlobalConstants;
 import com.dxxkxt.common.core.domain.R;
-import com.dxxkxt.common.core.exception.ServiceException;
-import com.dxxkxt.common.mail.config.properties.MailProperties;
-import com.dxxkxt.common.mail.utils.MailUtils;
 import com.dxxkxt.common.core.constant.Constants;
 import com.dxxkxt.common.redis.utils.RedisUtils;
 import com.dxxkxt.common.core.utils.SpringUtils;
@@ -36,26 +32,6 @@ public class CaptchaServiceImpl implements CaptchaService {
 
     @Resource
     private CaptchaProperties captchaProperties;
-
-    @Resource
-    private MailProperties mailProperties;
-
-    @Override
-    public R<Void> emailCode(String email) {
-        if (!mailProperties.getEnabled()) {
-            return R.fail("当前系统没有开启邮箱功能！");
-        }
-        String key = GlobalConstants.CAPTCHA_CODE_KEY + email;
-        String code = RandomUtil.randomNumbers(4);
-        RedisUtils.setCacheObject(key, code, Duration.ofMinutes(Constants.CAPTCHA_EXPIRATION));
-        try {
-            MailUtils.sendText(email, "登录验证码", "您本次验证码为：" + code + "，有效性为" + Constants.CAPTCHA_EXPIRATION + "分钟，请尽快填写。");
-        } catch (Exception e) {
-            log.error("验证码短信发送异常 => {}", e.getMessage());
-            throw new ServiceException(e.getMessage());
-        }
-        return R.ok("验证码发送成功！");
-    }
 
     @Override
     public R<Map<String, String>> generateCaptcha() {

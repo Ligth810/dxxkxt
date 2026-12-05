@@ -7,13 +7,6 @@ import java.util.Map;
 public interface CaptchaService {
 
     /**
-     * 邮箱验证码
-     * @author 黄家力
-     * @param email 邮箱
-     */
-    R<Void> emailCode(String email);
-
-    /**
      * 生成图形验证码
      * @author 黄家力
      * @return 验证码VO

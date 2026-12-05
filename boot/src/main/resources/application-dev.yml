@@ -55,33 +55,6 @@ spring:
           # 连接池中的最小空闲连接
           min-idle: 0
 
-  # 邮件配置
-  mail:
-    default-encoding: utf-8
-    # 协议服务器地址
-    host: smtp.qq.com
-    # SSL端口
-    port: 465
-    # 验证
-    auth: true
-    # 发送协议, 如果配置SSL端口，这里的发送协议改为 smtps
-    protocol: smtps
-    # 发送方，遵循RFC-822标准
-    from: 3398000671@qq.com
-    # 发送方的邮箱地址
-    username: 3398000671@qq.com
-    # 授权码 (非邮箱密码)
-    password: rkxkrkqiuexmchie
-    # 启用自定义邮件配置
-    enabled: true
-    # 使用 SSL安全连接
-    ssl-enable: true
-    # STARTTLS安全连接
-    starttls-enable: false
-    # 超时配置
-    timeout: 10000
-    connection-timeout: 10000
-
 # knife4j的增强配置，不需要增强可以不配
 knife4j:
   # knife4j的增强配置

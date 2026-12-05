@@ -12,7 +12,6 @@
     <modules>
         <module>common-captcha</module>
         <module>common-core</module>
-        <module>common-mail</module>
         <module>common-excel</module>
         <module>common-file</module>
         <module>common-idempotent</module>

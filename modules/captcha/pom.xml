@@ -16,11 +16,6 @@
             <artifactId>common-captcha</artifactId>
             <version>0.0.1-SNAPSHOT</version>
         </dependency>
-        <dependency>
-            <groupId>com.dxxkxt</groupId>
-            <artifactId>common-mail</artifactId>
-            <version>0.0.1-SNAPSHOT</version>
-        </dependency>
     </dependencies>
 
 </project>
