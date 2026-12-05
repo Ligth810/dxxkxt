@@ -18,7 +18,9 @@ public enum KeysEnum {
 
     REDIS_KEY_PREFIX("email:code:","邮箱验证码"),
 
-    USER_BLOOM_FILTER("user:","用户布隆过滤器");
+    USER_BLOOM_FILTER("user:","用户布隆过滤器"),
+
+    ENROLL_LOCK("dxxkxt:lock:enroll:","选课分布式锁（按教学班细分）");
 
     private String key;
     private String msg;

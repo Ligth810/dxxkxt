@@ -1,14 +1,14 @@
 package com.dxxkxt.selection.service.impl;
 
-import com.baomidou.lock.annotation.Lock4j;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.dxxkxt.common.core.domain.R;
+import com.dxxkxt.common.core.enums.KeysEnum;
 import com.dxxkxt.common.core.utils.BeanCopyUtils;
+import com.dxxkxt.common.mybatisPlus.page.PageParam;
 import com.dxxkxt.common.redis.utils.RedisUtils;
 import com.dxxkxt.common.satoken.utils.LoginHelper;
-import com.dxxkxt.common.mybatisPlus.page.PageParam;
 import com.dxxkxt.selection.bo.selection.AvailableBo;
 import com.dxxkxt.selection.bo.selection.ClassIdBo;
 import com.dxxkxt.selection.bo.selection.WishBo;
@@ -24,6 +24,7 @@ import com.dxxkxt.selection.mapper.WaitlistMapper;
 import com.dxxkxt.selection.service.StudentSelectionService;
 import com.dxxkxt.selection.util.SelectionUtil;
 import com.dxxkxt.selection.vo.selection.*;
+import org.redisson.api.RLock;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import jakarta.annotation.Resource;
@@ -34,6 +35,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 /**
@@ -41,11 +43,6 @@ import java.util.stream.Collectors;
  */
 @Service
 public class StudentSelectionServiceImpl implements StudentSelectionService {
-
-    /**
-     * 候补队列 ZSet key 前缀（score=入队时间戳，member=学生ID）
-     */
-    private static final String WAITLIST_KEY_PREFIX = "dxxkxt:waitlist:";
 
     @Resource
     private SelectionRoundMapper roundMapper;
@@ -246,9 +243,34 @@ public class StudentSelectionServiceImpl implements StudentSelectionService {
     }
 
     @Override
-    @Lock4j(keys = {"#bo.courseClassId"}, acquireTimeout = 3000, expire = 30000)
     @Transactional(rollbackFor = Exception.class)
     public R<String> enroll(ClassIdBo bo) {
+        // 细粒度分布式锁：仅串行化同一教学班的选课请求，避免大范围锁竞争
+        RLock lock = RedisUtils.getClient().getLock(KeysEnum.ENROLL_LOCK.getKey() + bo.getCourseClassId());
+        boolean acquired = false;
+        try {
+            // 只指定等待时间、不指定 leaseTime，启用 Redisson 看门狗机制：
+            // 持锁期间每 10 秒（lockWatchdogTimeout/3）自动续期，业务执行多久锁就保多久；
+            // 进程崩溃后看门狗停止，锁按默认 30 秒过期自动释放，不会死锁
+            acquired = lock.tryLock(3, TimeUnit.SECONDS);
+            if (!acquired) {
+                return R.fail("当前选课人数较多，请稍后重试");
+            }
+            return doEnroll(bo);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return R.fail("选课请求被中断，请重试");
+        } finally {
+            if (acquired && lock.isHeldByCurrentThread()) {
+                lock.unlock();
+            }
+        }
+    }
+
+    /**
+     * 选课核心逻辑（调用方已持有教学班级分布式锁）
+     */
+    private R<String> doEnroll(ClassIdBo bo) {
         Long studentId = LoginHelper.getLoginUser().getId();
         ClassDetailVo cc = queryMapper.selectClassDetail(bo.getCourseClassId());
         if (cc == null) {
@@ -329,7 +351,7 @@ public class StudentSelectionServiceImpl implements StudentSelectionService {
             recordSupport.upsertRecord(studentId, bo.getCourseClassId(), cc.getCourseId(), cc.getSemesterId(), round.getId(), 2L);
             return R.ok("选课成功");
         }
-        // 满员：写入候补（DB + Redis ZSet 双写，读排名以 DB 为准）
+        // 满员：写入候补（DB waitlist 表，priority=入队时间戳）
         long priority = System.currentTimeMillis();
         WaitlistEntity wait = new WaitlistEntity();
         wait.setStudentId(studentId);
@@ -339,8 +361,6 @@ public class StudentSelectionServiceImpl implements StudentSelectionService {
         wait.setStatus(0L);
         wait.setCreateTime(new Date());
         waitlistMapper.insert(wait);
-        RedisUtils.getClient().getScoredSortedSet(WAITLIST_KEY_PREFIX + bo.getCourseClassId())
-                .add(priority, String.valueOf(studentId));
         Long queueSize = waitlistMapper.selectCount(new LambdaQueryWrapper<WaitlistEntity>()
                 .eq(WaitlistEntity::getCourseClassId, bo.getCourseClassId())
                 .eq(WaitlistEntity::getStatus, 0L));
@@ -392,8 +412,6 @@ public class StudentSelectionServiceImpl implements StudentSelectionService {
                 wait.setStatus(1L);
                 wait.setUpdateTime(new Date());
                 waitlistMapper.updateById(wait);
-                RedisUtils.getClient().getScoredSortedSet(WAITLIST_KEY_PREFIX + cc.getId())
-                        .remove(String.valueOf(wait.getStudentId()));
                 queryMapper.insertMessage(IdWorker.getId(), wait.getStudentId(),
                         "候补转正成功",
                         "您候补的《" + cc.getCourseName() + "(" + cc.getClassCode() + ")》已转正，请及时查看课表。", new Date());
@@ -415,8 +433,6 @@ public class StudentSelectionServiceImpl implements StudentSelectionService {
         wait.setStatus(2L);
         wait.setUpdateTime(new Date());
         waitlistMapper.updateById(wait);
-        RedisUtils.getClient().getScoredSortedSet(WAITLIST_KEY_PREFIX + bo.getCourseClassId())
-                .remove(String.valueOf(studentId));
         return R.ok("已取消候补");
     }
 

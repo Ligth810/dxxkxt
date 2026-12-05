@@ -1,10 +1,9 @@
 package com.dxxkxt.common.redis.handler;
 
 import cn.hutool.http.HttpStatus;
-import com.baomidou.lock.exception.LockFailureException;
 import com.dxxkxt.common.core.domain.R;
-import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
+import org.redisson.client.RedisException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -16,17 +15,12 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 public class RedisExceptionHandler {
 
     /**
-     * 处理 Lock4j 分布式锁获取失败异常。
-     *
-     * @param e       异常信息
-     * @param request 当前请求
-     * @return 统一失败响应
+     * 处理 Redisson 分布式锁/Redis 操作异常。
      */
-    @ExceptionHandler(LockFailureException.class)
-    public R<Void> handleLockFailureException(LockFailureException e, HttpServletRequest request) {
-        String requestURI = request.getRequestURI();
-        log.error("获取锁失败了'{}',发生Lock4j异常.", requestURI, e);
-        return R.fail(HttpStatus.HTTP_UNAVAILABLE, "业务处理中，请稍后再试...");
+    @ExceptionHandler(RedisException.class)
+    public R<Void> handleRedisException(RedisException e) {
+        log.error("Redis 操作异常.", e);
+        return R.fail(HttpStatus.HTTP_UNAVAILABLE, "系统繁忙，请稍后再试...");
     }
 
 }
