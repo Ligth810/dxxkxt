@@ -123,17 +123,19 @@ public class StudentSelectionServiceImpl implements StudentSelectionService {
             List<ScheduleVo> schedules = scheduleMap.getOrDefault(vo.getCourseClassId(), List.of());
             vo.setSchedules(schedules);
             vo.setCourseTypeName(SelectionUtil.courseTypeName(vo.getCourseType()));
-            // 时间冲突：与本人已选课程按 星期+节次+周次 判定
+            // 时间冲突：与本人已选课程按 星期+节次+周次 判定（已选课程自身不参与判定）
             boolean conflict = false;
-            outer:
-            for (ScheduleVo s : schedules) {
-                for (SlotVo slot : enrolledSlots) {
-                    if (SelectionUtil.slotOverlap(s.getDayOfWeek(), s.getStartSection(), s.getEndSection(),
-                            vo.getWeekStart(), vo.getWeekEnd(),
-                            slot.getDayOfWeek(), slot.getStartSection(), slot.getEndSection(),
-                            slot.getWeekStart(), slot.getWeekEnd())) {
-                        conflict = true;
-                        break outer;
+            if (!recordCcIds.contains(vo.getCourseClassId())) {
+                outer:
+                for (ScheduleVo s : schedules) {
+                    for (SlotVo slot : enrolledSlots) {
+                        if (SelectionUtil.slotOverlap(s.getDayOfWeek(), s.getStartSection(), s.getEndSection(),
+                                vo.getWeekStart(), vo.getWeekEnd(),
+                                slot.getDayOfWeek(), slot.getStartSection(), slot.getEndSection(),
+                                slot.getWeekStart(), slot.getWeekEnd())) {
+                            conflict = true;
+                            break outer;
+                        }
                     }
                 }
             }

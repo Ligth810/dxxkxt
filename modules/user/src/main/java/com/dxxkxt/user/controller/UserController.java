@@ -11,7 +11,6 @@ import com.dxxkxt.common.core.domain.R;
 import com.dxxkxt.common.core.enums.MsgEnum;
 import com.dxxkxt.common.core.utils.ServletUtils;
 import com.dxxkxt.common.file.FileUtils;
-import com.dxxkxt.common.idempotent.annotation.RepeatSubmit;
 import com.dxxkxt.common.log.annotation.Log;
 import com.dxxkxt.common.log.enums.BusinessType;
 import com.dxxkxt.common.mybatisPlus.page.PageParam;
@@ -69,7 +68,6 @@ public class UserController {
 
     @PostMapping("/info")
     @Operation(summary = "获取用户信息")
-    @RepeatSubmit
     @Log(title = "获取用户信息", businessType = BusinessType.OTHER)
     public R<LoginUserDO> getUserInfo() {
         return userService.getUserInfo();

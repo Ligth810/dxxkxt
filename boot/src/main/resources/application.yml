@@ -166,6 +166,9 @@ security:
   excludes:
     - /favicon.ico
     - /user/register
+    - /major/listAll
+    - /clazz/listAll
+    - /department/listAll
     - /passwordLogin/**
     - /token/**
     - /lineCaptcha/**
