@@ -2,6 +2,7 @@ package com.dxxkxt.auth.service;
 
 import com.dxxkxt.auth.bo.PasswordLoginBo;
 import com.dxxkxt.common.core.domain.R;
+import jakarta.servlet.http.HttpServletResponse;
 
 public interface PasswordLoginService {
 
@@ -21,4 +22,11 @@ public interface PasswordLoginService {
      * @param password 密码
      */
     R<String> simpleLogin(String username, String password);
+
+    /**
+     * 生成图形验证码（流式输出），Captcha-Key 通过响应头返回
+     *
+     * @param response 响应
+     */
+    void picCodeStream(HttpServletResponse response);
 }

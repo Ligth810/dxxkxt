@@ -11,7 +11,6 @@
     <packaging>pom</packaging>
     <modules>
         <module>user</module>
-        <module>captcha</module>
         <module>auth</module>
         <module>system-log</module>
         <module>basic</module>

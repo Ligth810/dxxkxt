@@ -85,9 +85,6 @@ springdoc:
     - group: 'user'
       paths-to-match: '/**'
       packages-to-scan: com.dxxkxt.user
-    - group: 'captcha'
-      paths-to-match: '/**'
-      packages-to-scan: com.dxxkxt.captcha
     - group: 'systemLog'
       paths-to-match: '/**'
       packages-to-scan: com.dxxkxt.systemLog
@@ -164,10 +161,6 @@ security:
     - /department/listAll
     - /passwordLogin/**
     - /token/**
-    - /lineCaptcha/**
-    - /circleCaptcha/**
-    - /shearCaptcha/**
-    - /mathcaptcha/**
     - /captchaPlus/**
     - /swagger-ui.html
     - /swagger-ui/**

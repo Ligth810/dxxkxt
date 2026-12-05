@@ -6,7 +6,8 @@ import com.dxxkxt.common.core.domain.R;
 import com.dxxkxt.common.log.annotation.Log;
 import com.dxxkxt.common.log.enums.BusinessType;
 import com.dxxkxt.common.log.enums.LogRateEnum;
-import com.dxxkxt.captcha.service.LineCaptchaService;
+import com.dxxkxt.common.ratelimiter.annotation.RateLimiter;
+import com.dxxkxt.common.ratelimiter.enums.LimitType;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
@@ -24,9 +25,6 @@ public class PasswordLoginController {
     @Autowired
     private PasswordLoginService passwordLoginService;
 
-    @Autowired
-    private LineCaptchaService lineCaptchaService;
-
      @PostMapping("/login")
      @Operation(summary = "用户登录")
      @Log(title = "用户登录", businessType = BusinessType.LOGIN, logRate = LogRateEnum.INFO)
@@ -41,10 +39,10 @@ public class PasswordLoginController {
         return passwordLoginService.simpleLogin(username, password);
     }
 
-    @PostMapping("/getLineCaptcha")
-    @Operation(summary = "获取线段干扰验证码（图片流方式）")
-    @Log(title = "获取线段干扰验证码（图片流方式）", businessType = BusinessType.OTHER, logRate = LogRateEnum.INFO)
-    public void getLineCaptchaStream(HttpServletResponse response) {
-        lineCaptchaService.getLineCaptchaStream(response);
+    @PostMapping(value = "/picCodeStream")
+    @Operation(summary = "图形验证码(流式)")
+    @RateLimiter(time = 1, count = 3, limitType = LimitType.IP)
+    public void getCodeStream(HttpServletResponse response) {
+        passwordLoginService.picCodeStream(response);
     }
 }
