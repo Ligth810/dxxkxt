@@ -244,34 +244,19 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public R<String> updateUserInfo(UpdateInfoBo bo) {
-        RLock lock = redissonClient.getLock("myLock");
-        try {
-            // 尝试加锁，等待最多 10 秒，锁定时间为 30 秒（推荐大家去了解一下源码）
-//            if (lock.tryLock(10, 30, TimeUnit.SECONDS)) {  //无看门狗机制，若要使用看门狗机制，可以删除30
-            if (lock.tryLock(10, TimeUnit.SECONDS)) {
-                try {
-                    // 执行业务逻辑
-                    System.out.println("获取锁成功，执行任务...");
-                    LoginUserDO loginUser = LoginHelper.getLoginUser();
-                    UserEntity user = userMapper.selectById(loginUser.getId());
-                    BeanUtils.copyProperties(bo, user);
-                    if (bo.getBirthday() != null) {
-                        SimpleDateFormat sdf = new SimpleDateFormat(FormatsType.YYYY_MM_DD.getTimeFormat());
-                        String birthdayStr = sdf.format(bo.getBirthday());
-                        user.setBirthday(birthdayStr);
-                    }
-                    user.setUpdateTime(new Date());
-                    userMapper.updateById(user);
-                    RedisUtils.deleteObject(KeysEnum.USER_BLOOM_FILTER.getKey() + loginUser.getId());
-                } finally {
-                    lock.unlock();
-                }
-            }else {
-                return R.fail(SystemEnums.GET_LOCK_FAIL.getMsg());
-            }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
+        // 执行业务逻辑
+        System.out.println("获取锁成功，执行任务...");
+        LoginUserDO loginUser = LoginHelper.getLoginUser();
+        UserEntity user = userMapper.selectById(loginUser.getId());
+        BeanUtils.copyProperties(bo, user);
+        if (bo.getBirthday() != null) {
+            SimpleDateFormat sdf = new SimpleDateFormat(FormatsType.YYYY_MM_DD.getTimeFormat());
+            String birthdayStr = sdf.format(bo.getBirthday());
+            user.setBirthday(birthdayStr);
         }
+        user.setUpdateTime(new Date());
+        userMapper.updateById(user);
+        RedisUtils.deleteObject(KeysEnum.USER_BLOOM_FILTER.getKey() + loginUser.getId());
         return R.ok(SystemEnums.UPDATE_USERINFO_SUCCESS.getMsg());
     }
 
