@@ -161,7 +161,6 @@ security:
     - /department/listAll
     - /passwordLogin/**
     - /token/**
-    - /captchaPlus/**
     - /swagger-ui.html
     - /swagger-ui/**
     - /v3/api-docs/**
