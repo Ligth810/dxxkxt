@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dxxkxt.selection.mapper.SelectionRoundMapper">
+
+    <select id="selectRoundPage" resultType="com.dxxkxt.selection.vo.round.SelectionRoundVo">
+        SELECT r.id,
+               r.semester_id,
+               s.name AS semester_name,
+               r.name,
+               r.round_type,
+               r.start_time,
+               r.end_time,
+               r.max_credit,
+               r.max_course_count,
+               r.lottery_done,
+               r.status
+        FROM selection_round r
+        LEFT JOIN semester s ON s.id = r.semester_id
+        WHERE r.deleted = 0
+        <if test="bo.semesterId != null">
+            AND r.semester_id = #{bo.semesterId}
+        </if>
+        <if test="bo.roundType != null">
+            AND r.round_type = #{bo.roundType}
+        </if>
+        <if test="bo.status != null">
+            AND r.status = #{bo.status}
+        </if>
+        <if test="bo.name != null and bo.name != ''">
+            AND r.name LIKE concat('%', #{bo.name}, '%')
+        </if>
+        ORDER BY r.create_time DESC, r.id DESC
+    </select>
+</mapper>

@@ -1,0 +1,20 @@
+package com.dxxkxt.systemLog.bo.eventLog;
+
+import com.dxxkxt.common.mybatisPlus.page.PageParam;
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Data;
+
+import java.io.Serializable;
+
+@Data
+@Schema(description = "获取日志数据Bo")
+public class GetEventLogPageListBo extends PageParam implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
+    @Schema(description = "类型")
+    private String type;
+
+    @Schema(description = "关键字")
+    private String keyword;
+}

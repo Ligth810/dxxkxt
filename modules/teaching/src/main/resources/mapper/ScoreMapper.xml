@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dxxkxt.teaching.mapper.ScoreMapper">
+
+    <!-- 教学班学生名单及成绩 -->
+    <select id="selectClassStudents" resultType="com.dxxkxt.teaching.vo.score.ClassStudentScoreVo">
+        SELECT sr.student_id AS studentId,
+               u.student_no AS studentNo,
+               u.name AS studentName,
+               cl.clazz_name AS clazzName,
+               sc.id AS scoreId,
+               sc.score AS score,
+               sc.gpa_point AS gpaPoint,
+               sc.grade_level AS gradeLevel,
+               sc.status AS scoreStatus
+        FROM selection_record sr
+        JOIN user u ON sr.student_id = u.id
+        LEFT JOIN clazz cl ON u.clazz_id = cl.id
+        LEFT JOIN score sc ON sc.student_id = sr.student_id AND sc.course_class_id = sr.course_class_id
+        WHERE sr.course_class_id = #{courseClassId} AND sr.status = 1
+        ORDER BY u.student_no, u.id
+    </select>
+
+    <!-- 学生本人已提交成绩分页 -->
+    <select id="selectMyScorePage" resultType="com.dxxkxt.teaching.vo.score.MyScoreVo">
+        SELECT sc.id,
+               sc.course_class_id AS courseClassId,
+               c.course_name AS courseName,
+               c.credit,
+               sc.score AS score,
+               sc.gpa_point AS gpaPoint,
+               sc.grade_level AS gradeLevel,
+               sc.semester_id AS semesterId,
+               s.name AS semesterName
+        FROM score sc
+        JOIN course c ON sc.course_id = c.id
+        JOIN semester s ON sc.semester_id = s.id
+        WHERE sc.student_id = #{studentId} AND sc.status = 1
+        <if test="semesterId != null">
+            AND sc.semester_id = #{semesterId}
+        </if>
+        ORDER BY sc.semester_id DESC, sc.id DESC
+    </select>
+
+    <!-- 管理端全量成绩分页 -->
+    <select id="selectAdminScorePage" resultType="com.dxxkxt.teaching.vo.score.AdminScoreVo">
+        SELECT sc.id,
+               sc.student_id AS studentId,
+               u.name AS studentName,
+               u.student_no AS studentNo,
+               c.course_name AS courseName,
+               cc.class_code AS classCode,
+               sc.score AS score,
+               sc.gpa_point AS gpaPoint,
+               sc.grade_level AS gradeLevel,
+               s.name AS semesterName,
+               sc.status AS status,
+               sc.create_time AS createTime
+        FROM score sc
+        JOIN course c ON sc.course_id = c.id
+        JOIN semester s ON sc.semester_id = s.id
+        JOIN course_class cc ON sc.course_class_id = cc.id
+        JOIN user u ON sc.student_id = u.id
+        WHERE 1 = 1
+        <if test="semesterId != null">
+            AND sc.semester_id = #{semesterId}
+        </if>
+        <if test="courseId != null">
+            AND sc.course_id = #{courseId}
+        </if>
+        <if test="studentName != null and studentName != ''">
+            AND u.name LIKE CONCAT('%', #{studentName}, '%')
+        </if>
+        ORDER BY sc.id DESC
+    </select>
+
+    <!-- 学生本人已提交成绩行（GPA统计用） -->
+    <select id="selectStudentScoreRows" resultType="com.dxxkxt.teaching.vo.score.MyScoreVo">
+        SELECT sc.score AS score,
+               sc.gpa_point AS gpaPoint,
+               c.credit,
+               sc.semester_id AS semesterId,
+               s.name AS semesterName
+        FROM score sc
+        JOIN course c ON sc.course_id = c.id
+        JOIN semester s ON sc.semester_id = s.id
+        WHERE sc.student_id = #{studentId} AND sc.status = 1 AND sc.score IS NOT NULL
+        ORDER BY s.start_date, s.id, sc.id
+    </select>
+</mapper>

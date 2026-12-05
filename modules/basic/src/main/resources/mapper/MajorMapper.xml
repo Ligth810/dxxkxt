@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dxxkxt.basic.mapper.MajorMapper">
+
+    <!-- 专业下拉列表（联查院系名称） -->
+    <select id="selectMajorVoList" resultType="com.dxxkxt.basic.vo.MajorVo">
+        SELECT m.id, m.major_code, m.major_name, m.dept_id, d.dept_name
+        FROM major m
+        LEFT JOIN department d ON m.dept_id = d.id
+        WHERE m.deleted = 0
+        ORDER BY m.id
+    </select>
+</mapper>

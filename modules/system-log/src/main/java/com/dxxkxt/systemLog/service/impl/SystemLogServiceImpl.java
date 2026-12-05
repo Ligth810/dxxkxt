@@ -1,0 +1,70 @@
+package com.dxxkxt.systemLog.service.impl;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.dxxkxt.common.core.domain.R;
+import com.dxxkxt.common.core.utils.BeanCopyUtils;
+import com.dxxkxt.common.core.utils.MapstructUtils;
+import com.dxxkxt.common.core.utils.ip.AddressUtils;
+import com.dxxkxt.common.log.domain.SystemLog;
+import com.dxxkxt.common.mybatisPlus.page.PageParam;
+import com.dxxkxt.systemLog.mapper.SystemLogMapper;
+import com.dxxkxt.systemLog.entity.SystemLogEntity;
+import com.dxxkxt.systemLog.bo.systemLog.GetSystemLogPageBo;
+import com.dxxkxt.systemLog.bo.systemLog.SystemLogBo;
+import com.dxxkxt.systemLog.vo.systemLog.SystemLogVo;
+import com.dxxkxt.systemLog.service.SystemLogService;
+import jakarta.annotation.Resource;
+import org.springframework.context.event.EventListener;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.stereotype.Service;
+import java.util.Arrays;
+import java.util.Date;
+
+@Service
+public class SystemLogServiceImpl implements SystemLogService {
+
+    @Resource
+    private SystemLogMapper baseMapper;
+
+    @Async
+    @EventListener
+    public void recordOper(SystemLog systemLog) {
+        SystemLogBo systemLogBo = MapstructUtils.convert(systemLog, SystemLogBo.class);
+        systemLogBo.setLocation(AddressUtils.getRealAddressByIP(systemLogBo.getIp()));
+        insertLog(systemLogBo);
+    }
+
+    @Override
+    public void insertLog(SystemLogBo bo) {
+        SystemLogEntity systemLogEntity = MapstructUtils.convert(bo, SystemLogEntity.class);
+        systemLogEntity.setTime(new Date());
+        baseMapper.insert(systemLogEntity);
+    }
+
+    @Override
+    public Page<SystemLogVo> selectPageLogList(GetSystemLogPageBo bo, PageParam pageParam) {
+        return baseMapper.selectLogPage(pageParam.build(), bo);
+    }
+
+    @Override
+    public int deleteLogByIds(Long[] operIds) {
+        return baseMapper.deleteBatchIds(Arrays.asList(operIds));
+    }
+
+    @Override
+    public R<SystemLogVo> selectLogById(Long id) {
+        SystemLogEntity systemLogEntity = baseMapper.selectById(id);
+        if (systemLogEntity == null) {
+            return R.fail("操作日志不存在");
+        }
+        SystemLogVo systemLogVo = new SystemLogVo();
+        BeanCopyUtils.copy(systemLogEntity, systemLogVo);
+        return R.ok(systemLogVo);
+    }
+
+    @Override
+    public void cleanLog() {
+        baseMapper.delete(new LambdaQueryWrapper<>());
+    }
+}

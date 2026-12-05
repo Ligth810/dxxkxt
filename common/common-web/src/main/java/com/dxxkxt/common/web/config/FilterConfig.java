@@ -1,0 +1,50 @@
+package com.dxxkxt.common.web.config;
+
+import com.dxxkxt.common.web.config.properties.XssProperties;
+import com.dxxkxt.common.web.filter.RepeatableFilter;
+import com.dxxkxt.common.web.filter.XssFilter;
+import jakarta.servlet.DispatcherType;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.web.servlet.FilterRegistration;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+/**
+ * Filter配置
+ */
+@Configuration
+@EnableConfigurationProperties(XssProperties.class)
+public class FilterConfig {
+
+    /**
+     * 注册 XSS 过滤器。
+     *
+     * @param xssProperties XSS 配置
+     * @return XSS 请求过滤器实例
+     */
+    @Bean
+    @ConditionalOnProperty(value = "xss.enabled", havingValue = "true")
+    @FilterRegistration(
+            name = "xssFilter",
+            urlPatterns = "/*",
+            order = FilterRegistrationBean.HIGHEST_PRECEDENCE + 1,
+            dispatcherTypes = DispatcherType.REQUEST
+    )
+    public XssFilter xssFilter(XssProperties xssProperties) {
+        return new XssFilter(xssProperties);
+    }
+
+    /**
+     * 注册可重复读取请求体过滤器。
+     *
+     * @return 请求包装过滤器实例
+     */
+    @Bean
+    @FilterRegistration(name = "repeatableFilter", urlPatterns = "/*")
+    public RepeatableFilter repeatableFilter() {
+        return new RepeatableFilter();
+    }
+
+}

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dxxkxt.course.mapper.PrerequisiteMapper">
+
+    <!-- 某课程的先修课列表（联查课程编码/名称/学分） -->
+    <select id="selectPreCourseList" resultType="com.dxxkxt.course.vo.prerequisite.PreCourseVo">
+        SELECT p.id, p.course_id, p.pre_course_id, c.course_code, c.course_name, c.credit
+        FROM prerequisite p
+        LEFT JOIN course c ON p.pre_course_id = c.id
+        WHERE p.course_id = #{courseId}
+        ORDER BY p.id
+    </select>
+</mapper>

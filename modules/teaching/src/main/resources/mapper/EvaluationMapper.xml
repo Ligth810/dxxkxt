@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dxxkxt.teaching.mapper.EvaluationMapper">
+
+    <!-- 学生本人已评列表分页 -->
+    <select id="selectStudentMyPage" resultType="com.dxxkxt.teaching.vo.evaluation.EvaluationVo">
+        SELECT e.id,
+               e.course_class_id AS courseClassId,
+               c.course_name AS courseName,
+               cc.class_code AS classCode,
+               u.name AS teacherName,
+               e.rating,
+               e.content,
+               e.anonymous,
+               e.create_time AS createTime
+        FROM evaluation e
+        JOIN course_class cc ON e.course_class_id = cc.id
+        JOIN course c ON cc.course_id = c.id
+        JOIN user u ON e.teacher_id = u.id
+        WHERE e.student_id = #{studentId}
+        ORDER BY e.id DESC
+    </select>
+
+    <!-- 教师评教列表分页 -->
+    <select id="selectTeacherPage" resultType="com.dxxkxt.teaching.vo.evaluation.EvaluationVo">
+        SELECT e.id,
+               e.course_class_id AS courseClassId,
+               c.course_name AS courseName,
+               cc.class_code AS classCode,
+               e.student_id AS studentId,
+               u.name AS studentName,
+               e.rating,
+               e.content,
+               e.anonymous,
+               e.create_time AS createTime
+        FROM evaluation e
+        JOIN course_class cc ON e.course_class_id = cc.id
+        JOIN course c ON cc.course_id = c.id
+        JOIN user u ON e.student_id = u.id
+        WHERE cc.teacher_id = #{teacherId} AND cc.deleted = 0
+        <if test="courseClassId != null">
+            AND e.course_class_id = #{courseClassId}
+        </if>
+        ORDER BY e.id DESC
+    </select>
+
+    <!-- 管理端全量评教分页 -->
+    <select id="selectAdminPage" resultType="com.dxxkxt.teaching.vo.evaluation.EvaluationVo">
+        SELECT e.id,
+               e.course_class_id AS courseClassId,
+               c.course_name AS courseName,
+               cc.class_code AS classCode,
+               e.student_id AS studentId,
+               su.name AS studentName,
+               e.teacher_id AS teacherId,
+               tu.name AS teacherName,
+               e.rating,
+               e.content,
+               e.anonymous,
+               e.create_time AS createTime
+        FROM evaluation e
+        JOIN course_class cc ON e.course_class_id = cc.id
+        JOIN course c ON cc.course_id = c.id
+        JOIN user su ON e.student_id = su.id
+        JOIN user tu ON e.teacher_id = tu.id
+        ORDER BY e.id DESC
+    </select>
+
+    <!-- 教师各教学班评教汇总 -->
+    <select id="selectTeacherSummary" resultType="com.dxxkxt.teaching.vo.evaluation.EvaluationSummaryVo">
+        SELECT cc.id AS courseClassId,
+               cc.class_code AS classCode,
+               c.course_name AS courseName,
+               AVG(e.rating) AS avgRating,
+               COUNT(e.id) AS count
+        FROM course_class cc
+        JOIN course c ON cc.course_id = c.id
+        LEFT JOIN evaluation e ON e.course_class_id = cc.id
+        WHERE cc.teacher_id = #{teacherId} AND cc.deleted = 0
+        GROUP BY cc.id, cc.class_code, c.course_name
+        ORDER BY cc.id DESC
+    </select>
+</mapper>

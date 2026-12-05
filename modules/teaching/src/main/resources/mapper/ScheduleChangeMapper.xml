@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dxxkxt.teaching.mapper.ScheduleChangeMapper">
+
+    <!-- 教师本人申请分页 -->
+    <select id="selectTeacherPage" resultType="com.dxxkxt.teaching.vo.scheduleChange.ScheduleChangeVo">
+        SELECT scd.id,
+               scd.course_class_id AS courseClassId,
+               cc.class_code AS classCode,
+               c.course_name AS courseName,
+               scd.type,
+               scd.origin_desc AS originDesc,
+               scd.new_desc AS newDesc,
+               scd.reason,
+               scd.status,
+               scd.audit_remark AS auditRemark,
+               scd.create_time AS createTime
+        FROM schedule_change scd
+        JOIN course_class cc ON scd.course_class_id = cc.id
+        JOIN course c ON cc.course_id = c.id
+        WHERE scd.teacher_id = #{teacherId}
+        ORDER BY scd.id DESC
+    </select>
+
+    <!-- 管理端申请分页 -->
+    <select id="selectAdminPage" resultType="com.dxxkxt.teaching.vo.scheduleChange.ScheduleChangeVo">
+        SELECT scd.id,
+               scd.course_class_id AS courseClassId,
+               cc.class_code AS classCode,
+               c.course_name AS courseName,
+               scd.teacher_id AS teacherId,
+               u.name AS teacherName,
+               scd.type,
+               scd.origin_desc AS originDesc,
+               scd.new_desc AS newDesc,
+               scd.reason,
+               scd.status,
+               scd.audit_remark AS auditRemark,
+               scd.create_time AS createTime
+        FROM schedule_change scd
+        JOIN course_class cc ON scd.course_class_id = cc.id
+        JOIN course c ON cc.course_id = c.id
+        JOIN user u ON scd.teacher_id = u.id
+        WHERE 1 = 1
+        <if test="status != null">
+            AND scd.status = #{status}
+        </if>
+        ORDER BY scd.id DESC
+    </select>
+</mapper>

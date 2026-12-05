@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dxxkxt.teaching.mapper.TeachingCourseClassMapper">
+
+    <!-- 学生本人课表 -->
+    <select id="selectStudentTimetable" resultType="com.dxxkxt.teaching.vo.timetable.TimetableVo">
+        SELECT cc.id AS courseClassId,
+               c.course_name AS courseName,
+               u.name AS teacherName,
+               r.room_name AS roomName,
+               cs.day_of_week AS dayOfWeek,
+               cs.start_section AS startSection,
+               cs.end_section AS endSection,
+               cc.week_start AS weekStart,
+               cc.week_end AS weekEnd,
+               cc.class_code AS classCode
+        FROM selection_record sr
+        JOIN course_class cc ON sr.course_class_id = cc.id
+        JOIN course c ON cc.course_id = c.id
+        JOIN user u ON cc.teacher_id = u.id
+        JOIN class_schedule cs ON cs.course_class_id = cc.id
+        LEFT JOIN classroom r ON cs.classroom_id = r.id
+        WHERE sr.student_id = #{studentId} AND sr.status = 1 AND cc.deleted = 0
+        <if test="semesterId != null">
+            AND cc.semester_id = #{semesterId}
+        </if>
+        <if test="semesterId == null">
+            AND cc.semester_id IN (SELECT id FROM semester WHERE is_current = 1 AND deleted = 0)
+        </if>
+        ORDER BY cs.day_of_week, cs.start_section
+    </select>
+
+    <!-- 教师本人授课课表 -->
+    <select id="selectTeacherTimetable" resultType="com.dxxkxt.teaching.vo.timetable.TimetableVo">
+        SELECT cc.id AS courseClassId,
+               c.course_name AS courseName,
+               u.name AS teacherName,
+               r.room_name AS roomName,
+               cs.day_of_week AS dayOfWeek,
+               cs.start_section AS startSection,
+               cs.end_section AS endSection,
+               cc.week_start AS weekStart,
+               cc.week_end AS weekEnd,
+               cc.class_code AS classCode
+        FROM course_class cc
+        JOIN course c ON cc.course_id = c.id
+        JOIN user u ON cc.teacher_id = u.id
+        JOIN class_schedule cs ON cs.course_class_id = cc.id
+        LEFT JOIN classroom r ON cs.classroom_id = r.id
+        WHERE cc.teacher_id = #{teacherId} AND cc.deleted = 0
+        <if test="semesterId != null">
+            AND cc.semester_id = #{semesterId}
+        </if>
+        <if test="semesterId == null">
+            AND cc.semester_id IN (SELECT id FROM semester WHERE is_current = 1 AND deleted = 0)
+        </if>
+        ORDER BY cs.day_of_week, cs.start_section
+    </select>
+</mapper>

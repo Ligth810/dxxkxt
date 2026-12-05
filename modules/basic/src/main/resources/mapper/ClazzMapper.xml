@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dxxkxt.basic.mapper.ClazzMapper">
+
+    <!-- 班级下拉列表（联查专业名称） -->
+    <select id="selectClazzVoList" resultType="com.dxxkxt.basic.vo.ClazzVo">
+        SELECT c.id, c.clazz_name, c.major_id, c.grade, m.major_name
+        FROM clazz c
+        LEFT JOIN major m ON c.major_id = m.id
+        WHERE c.deleted = 0
+        ORDER BY c.id
+    </select>
+</mapper>

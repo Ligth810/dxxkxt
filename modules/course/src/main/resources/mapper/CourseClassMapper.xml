@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dxxkxt.course.mapper.CourseClassMapper">
+
+    <!-- 教学班通用查询字段 -->
+    <sql id="baseColumn">
+        cc.id, cc.class_code, cc.course_id, c.course_code, c.course_name,
+        cc.semester_id, s.name AS semester_name, cc.teacher_id, u.name AS teacher_name,
+        cc.classroom_id, r.room_name AS classroom_name, cc.capacity, cc.selected_count,
+        cc.week_start, cc.week_end, cc.exam_type, cc.apply_reason, cc.status, cc.create_time
+    </sql>
+
+    <!-- 教学班分页查询（联查课程/教师/学期/教室，支持课程名/教师名/学期/状态/教学班编号筛选） -->
+    <select id="selectCourseClassPage" resultType="com.dxxkxt.course.vo.courseClass.CourseClassPageVo">
+        SELECT
+        <include refid="baseColumn"/>
+        FROM course_class cc
+        LEFT JOIN course c ON cc.course_id = c.id
+        LEFT JOIN semester s ON cc.semester_id = s.id
+        LEFT JOIN user u ON cc.teacher_id = u.id
+        LEFT JOIN classroom r ON cc.classroom_id = r.id
+        WHERE cc.deleted = 0
+        <if test="bo.courseName != null and bo.courseName != ''">
+            AND c.course_name LIKE concat('%', #{bo.courseName}, '%')
+        </if>
+        <if test="bo.teacherName != null and bo.teacherName != ''">
+            AND u.name LIKE concat('%', #{bo.teacherName}, '%')
+        </if>
+        <if test="bo.semesterId != null">
+            AND cc.semester_id = #{bo.semesterId}
+        </if>
+        <if test="bo.status != null">
+            AND cc.status = #{bo.status}
+        </if>
+        <if test="bo.classCode != null and bo.classCode != ''">
+            AND cc.class_code LIKE concat('%', #{bo.classCode}, '%')
+        </if>
+        <if test="bo.teacherId != null">
+            AND cc.teacher_id = #{bo.teacherId}
+        </if>
+        ORDER BY cc.id DESC
+    </select>
+
+    <!-- 教学班详情（联查课程/教师/学期/教室） -->
+    <select id="selectCourseClassById" resultType="com.dxxkxt.course.vo.courseClass.CourseClassDetailVo">
+        SELECT
+        <include refid="baseColumn"/>
+        FROM course_class cc
+        LEFT JOIN course c ON cc.course_id = c.id
+        LEFT JOIN semester s ON cc.semester_id = s.id
+        LEFT JOIN user u ON cc.teacher_id = u.id
+        LEFT JOIN classroom r ON cc.classroom_id = r.id
+        WHERE cc.id = #{id} AND cc.deleted = 0
+    </select>
+</mapper>

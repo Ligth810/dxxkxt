@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dxxkxt.teaching.mapper.TrainingPlanMapper">
+
+    <!-- 培养方案分页 -->
+    <select id="selectPlanPage" resultType="com.dxxkxt.teaching.vo.trainingPlan.TrainingPlanVo">
+        SELECT p.id,
+               p.plan_name AS planName,
+               p.major_id AS majorId,
+               m.major_name AS majorName,
+               p.grade,
+               p.total_credit AS totalCredit,
+               p.create_time AS createTime
+        FROM training_plan p
+        LEFT JOIN major m ON p.major_id = m.id
+        WHERE p.deleted = 0
+        <if test="planName != null and planName != ''">
+            AND p.plan_name LIKE CONCAT('%', #{planName}, '%')
+        </if>
+        <if test="majorId != null">
+            AND p.major_id = #{majorId}
+        </if>
+        ORDER BY p.id DESC
+    </select>
+</mapper>

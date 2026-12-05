@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dxxkxt.course.mapper.CourseMapper">
+
+    <!-- 课程分页查询（联查院系名称，支持课程名/编码/类型/院系筛选） -->
+    <select id="selectCoursePage" resultType="com.dxxkxt.course.vo.course.CoursePageVo">
+        SELECT c.id, c.course_code, c.course_name, c.credit, c.hours, c.dept_id, d.dept_name,
+               c.course_type, c.description, c.create_time
+        FROM course c
+        LEFT JOIN department d ON c.dept_id = d.id
+        WHERE c.deleted = 0
+        <if test="bo.courseName != null and bo.courseName != ''">
+            AND c.course_name LIKE concat('%', #{bo.courseName}, '%')
+        </if>
+        <if test="bo.courseCode != null and bo.courseCode != ''">
+            AND c.course_code LIKE concat('%', #{bo.courseCode}, '%')
+        </if>
+        <if test="bo.courseType != null">
+            AND c.course_type = #{bo.courseType}
+        </if>
+        <if test="bo.deptId != null">
+            AND c.dept_id = #{bo.deptId}
+        </if>
+        ORDER BY c.id DESC
+    </select>
+
+    <!-- 课程详情（含院系名称） -->
+    <select id="selectCourseById" resultType="com.dxxkxt.course.vo.course.CoursePageVo">
+        SELECT c.id, c.course_code, c.course_name, c.credit, c.hours, c.dept_id, d.dept_name,
+               c.course_type, c.description, c.create_time
+        FROM course c
+        LEFT JOIN department d ON c.dept_id = d.id
+        WHERE c.id = #{id} AND c.deleted = 0
+    </select>
+</mapper>

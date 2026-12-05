@@ -1,0 +1,294 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dxxkxt.selection.mapper.SelectionQueryMapper">
+
+    <!-- 余量+1：条件更新保证原子性，影响行数为0表示已满 -->
+    <update id="incrSelectedCount">
+        UPDATE course_class
+        SET selected_count = selected_count + 1
+        WHERE id = #{courseClassId}
+          AND deleted = 0
+          AND selected_count &lt; capacity
+    </update>
+
+    <!-- 余量-1：条件更新防止减为负数 -->
+    <update id="decrSelectedCount">
+        UPDATE course_class
+        SET selected_count = selected_count - 1
+        WHERE id = #{courseClassId}
+          AND selected_count &gt; 0
+    </update>
+
+    <!-- 教学班详情（联查课程） -->
+    <select id="selectClassDetail" resultType="com.dxxkxt.selection.vo.selection.ClassDetailVo">
+        SELECT cc.id,
+               cc.class_code,
+               cc.course_id,
+               c.course_name,
+               c.credit,
+               cc.semester_id,
+               cc.teacher_id,
+               cc.capacity,
+               cc.selected_count,
+               cc.week_start,
+               cc.week_end,
+               cc.status
+        FROM course_class cc
+        JOIN course c ON c.id = cc.course_id AND c.deleted = 0
+        WHERE cc.id = #{courseClassId}
+          AND cc.deleted = 0
+    </select>
+
+    <!-- 当前轮次可选教学班分页 -->
+    <select id="selectAvailablePage" resultType="com.dxxkxt.selection.vo.selection.AvailableClassVo">
+        SELECT cc.id            AS course_class_id,
+               cc.class_code,
+               cc.course_id,
+               c.course_name,
+               c.course_code,
+               c.credit,
+               c.course_type,
+               c.dept_id,
+               d.dept_name,
+               cc.semester_id,
+               s.name           AS semester_name,
+               cc.teacher_id,
+               u.name           AS teacher_name,
+               r.room_name,
+               cc.capacity,
+               cc.selected_count,
+               cc.week_start,
+               cc.week_end,
+               cc.exam_type
+        FROM course_class cc
+        JOIN course c ON c.id = cc.course_id AND c.deleted = 0
+        LEFT JOIN department d ON d.id = c.dept_id
+        JOIN semester s ON s.id = cc.semester_id
+        JOIN user u ON u.id = cc.teacher_id AND u.deleted = 0
+        LEFT JOIN classroom r ON r.id = cc.classroom_id
+        WHERE cc.status = 1
+          AND cc.deleted = 0
+          AND cc.semester_id = #{semesterId}
+        <if test="bo.courseName != null and bo.courseName != ''">
+            AND c.course_name LIKE concat('%', #{bo.courseName}, '%')
+        </if>
+        <if test="bo.courseType != null">
+            AND c.course_type = #{bo.courseType}
+        </if>
+        <if test="bo.deptId != null">
+            AND c.dept_id = #{bo.deptId}
+        </if>
+        ORDER BY c.course_name, cc.class_code
+    </select>
+
+    <!-- 批量查上课时间安排 -->
+    <select id="selectScheduleList" resultType="com.dxxkxt.selection.vo.selection.ScheduleVo">
+        SELECT cs.course_class_id,
+               cs.day_of_week,
+               cs.start_section,
+               cs.end_section,
+               r.room_name
+        FROM class_schedule cs
+        LEFT JOIN classroom r ON r.id = cs.classroom_id
+        WHERE cs.course_class_id IN
+        <foreach collection="ccIds" item="ccId" open="(" separator="," close=")">
+            #{ccId}
+        </foreach>
+        ORDER BY cs.course_class_id, cs.day_of_week, cs.start_section
+    </select>
+
+    <!-- 学生已选课程时间片（同学期 status=1） -->
+    <select id="selectStudentSlots" resultType="com.dxxkxt.selection.vo.selection.SlotVo">
+        SELECT cs.day_of_week,
+               cs.start_section,
+               cs.end_section,
+               cc.week_start,
+               cc.week_end
+        FROM selection_record rec
+        JOIN class_schedule cs ON cs.course_class_id = rec.course_class_id
+        JOIN course_class cc ON cc.id = cs.course_class_id
+        WHERE rec.student_id = #{studentId}
+          AND rec.status = 1
+          AND rec.semester_id = #{semesterId}
+    </select>
+
+    <!-- 学生志愿教学班时间片 -->
+    <select id="selectWishSlots" resultType="com.dxxkxt.selection.vo.selection.SlotVo">
+        SELECT cs.day_of_week,
+               cs.start_section,
+               cs.end_section,
+               cc.week_start,
+               cc.week_end
+        FROM selection_wishlist w
+        JOIN class_schedule cs ON cs.course_class_id = w.course_class_id
+        JOIN course_class cc ON cc.id = cs.course_class_id
+        WHERE w.student_id = #{studentId}
+          AND w.round_id = #{roundId}
+        <if test="excludeCcId != null">
+            AND w.course_class_id != #{excludeCcId}
+        </if>
+    </select>
+
+    <!-- 先修课关系 -->
+    <select id="selectPrereqPairs" resultType="com.dxxkxt.selection.vo.selection.PrereqPairVo">
+        SELECT course_id,
+               pre_course_id
+        FROM prerequisite
+        WHERE course_id IN
+        <foreach collection="courseIds" item="cid" open="(" separator="," close=")">
+            #{cid}
+        </foreach>
+    </select>
+
+    <!-- 学生已通过课程ID（status=1 且 score>=60） -->
+    <select id="selectPassedCourseIds" resultType="java.lang.Long">
+        SELECT DISTINCT course_id
+        FROM score
+        WHERE student_id = #{studentId}
+          AND status = 1
+          AND score &gt;= 60
+    </select>
+
+    <!-- 教学班选课学生名单分页 -->
+    <select id="selectStudentPage" resultType="com.dxxkxt.selection.vo.teacher.StudentListVo">
+        SELECT rec.id    AS record_id,
+               u.id      AS student_id,
+               u.student_no,
+               u.name    AS student_name,
+               cl.clazz_name,
+               m.major_name
+        FROM selection_record rec
+        JOIN user u ON u.id = rec.student_id AND u.deleted = 0
+        LEFT JOIN clazz cl ON cl.id = u.clazz_id
+        LEFT JOIN major m ON m.id = cl.major_id
+        WHERE rec.course_class_id = #{bo.courseClassId}
+          AND rec.status = 1
+        ORDER BY u.student_no, u.id
+    </select>
+
+    <!-- 教学班选课学生名单（全量，导出用） -->
+    <select id="selectStudentList" resultType="com.dxxkxt.selection.vo.teacher.StudentListVo">
+        SELECT rec.id    AS record_id,
+               u.id      AS student_id,
+               u.student_no,
+               u.name    AS student_name,
+               cl.clazz_name,
+               m.major_name
+        FROM selection_record rec
+        JOIN user u ON u.id = rec.student_id AND u.deleted = 0
+        LEFT JOIN clazz cl ON cl.id = u.clazz_id
+        LEFT JOIN major m ON m.id = cl.major_id
+        WHERE rec.course_class_id = #{courseClassId}
+          AND rec.status = 1
+        ORDER BY u.student_no, u.id
+    </select>
+
+    <!-- 直接插入站内消息 -->
+    <insert id="insertMessage">
+        INSERT INTO message (id, user_id, title, content, is_read, create_time)
+        VALUES (#{id}, #{userId}, #{title}, #{content}, 0, #{createTime})
+    </insert>
+
+    <!-- 志愿课程学分和 -->
+    <select id="sumWishCredit" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(c.credit), 0)
+        FROM selection_wishlist w
+        JOIN course_class cc ON cc.id = w.course_class_id
+        JOIN course c ON c.id = cc.course_id
+        WHERE w.student_id = #{studentId}
+          AND w.round_id = #{roundId}
+    </select>
+
+    <!-- 轮次已中签课程学分和 -->
+    <select id="sumRoundRecordCredit" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(c.credit), 0)
+        FROM selection_record rec
+        JOIN course c ON c.id = rec.course_id
+        WHERE rec.student_id = #{studentId}
+          AND rec.round_id = #{roundId}
+          AND rec.status = 1
+    </select>
+
+    <!-- 学期已选课程学分和 -->
+    <select id="sumSemesterRecordCredit" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(c.credit), 0)
+        FROM selection_record rec
+        JOIN course c ON c.id = rec.course_id
+        WHERE rec.student_id = #{studentId}
+          AND rec.semester_id = #{semesterId}
+          AND rec.status = 1
+    </select>
+
+    <!-- 当前学期ID -->
+    <select id="selectCurrentSemesterId" resultType="java.lang.Long">
+        SELECT id
+        FROM semester
+        WHERE is_current = 1
+          AND deleted = 0
+        LIMIT 1
+    </select>
+
+    <!-- 学期名称 -->
+    <select id="selectSemesterName" resultType="java.lang.String">
+        SELECT name
+        FROM semester
+        WHERE id = #{semesterId}
+        LIMIT 1
+    </select>
+
+    <!-- 我的选课记录 -->
+    <select id="selectMyRecords" resultType="com.dxxkxt.selection.vo.selection.MyRecordVo">
+        SELECT rec.id        AS record_id,
+               cc.id         AS course_class_id,
+               cc.class_code,
+               cc.course_id,
+               c.course_name,
+               u.name        AS teacher_name,
+               c.credit,
+               c.course_type,
+               rec.create_time
+        FROM selection_record rec
+        JOIN course_class cc ON cc.id = rec.course_class_id
+        JOIN course c ON c.id = cc.course_id
+        LEFT JOIN user u ON u.id = cc.teacher_id
+        WHERE rec.student_id = #{studentId}
+          AND rec.semester_id = #{semesterId}
+          AND rec.status = 1
+        ORDER BY rec.create_time DESC
+    </select>
+
+    <!-- 我的预选志愿 -->
+    <select id="selectMyWishlist" resultType="com.dxxkxt.selection.vo.selection.MyWishVo">
+        SELECT w.id,
+               w.course_class_id,
+               cc.class_code,
+               c.course_name,
+               c.credit,
+               w.wish_order,
+               w.create_time
+        FROM selection_wishlist w
+        JOIN course_class cc ON cc.id = w.course_class_id
+        JOIN course c ON c.id = cc.course_id
+        WHERE w.student_id = #{studentId}
+          AND w.semester_id = #{semesterId}
+        ORDER BY w.wish_order, w.create_time DESC
+    </select>
+
+    <!-- 我的候补队列 -->
+    <select id="selectMyWaitlist" resultType="com.dxxkxt.selection.vo.selection.MyWaitVo">
+        SELECT w.id,
+               w.course_class_id,
+               cc.class_code,
+               c.course_name,
+               c.credit,
+               w.priority,
+               w.create_time
+        FROM waitlist w
+        JOIN course_class cc ON cc.id = w.course_class_id
+        JOIN course c ON c.id = cc.course_id
+        WHERE w.student_id = #{studentId}
+          AND w.semester_id = #{semesterId}
+          AND w.status = 0
+        ORDER BY w.create_time DESC
+    </select>
+</mapper>

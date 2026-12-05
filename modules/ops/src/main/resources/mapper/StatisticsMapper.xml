@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.dxxkxt.ops.mapper.StatisticsMapper">
+
+    <!-- 学期ID：semesterId 不为空按ID查，否则查当前学期 -->
+    <select id="selectSemesterId" resultType="java.lang.Long">
+        SELECT id FROM semester
+        WHERE deleted = 0
+        <choose>
+            <when test="semesterId != null">
+                AND id = #{semesterId}
+            </when>
+            <otherwise>
+                AND is_current = #{isCurrent}
+            </otherwise>
+        </choose>
+        LIMIT 1
+    </select>
+
+    <select id="selectSemesterName" resultType="java.lang.String">
+        SELECT name FROM semester WHERE id = #{semesterId} AND deleted = 0 LIMIT 1
+    </select>
+
+    <select id="countUser" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM user
+        WHERE user_type_dm = #{userTypeDm} AND deleted = 0
+    </select>
+
+    <select id="countCourse" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM course WHERE deleted = 0
+    </select>
+
+    <select id="countCourseClass" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM course_class WHERE deleted = 0
+    </select>
+
+    <select id="countSelectionBySemester" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM selection_record
+        WHERE semester_id = #{semesterId} AND status = 1
+    </select>
+
+    <select id="countNotice" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM notice WHERE deleted = 0
+    </select>
+
+    <!-- 各教学班已选人数Top10 -->
+    <select id="selectClassSelectionTop" resultType="com.dxxkxt.ops.vo.statistics.ClassSelectionVo">
+        SELECT
+            cc.class_code  AS classCode,
+            c.course_name  AS courseName,
+            IFNULL(sr.selected, 0) AS selected,
+            cc.capacity    AS capacity
+        FROM course_class cc
+        JOIN course c ON c.id = cc.course_id
+        LEFT JOIN (
+            SELECT course_class_id, COUNT(*) AS selected
+            FROM selection_record
+            WHERE semester_id = #{semesterId} AND status = 1
+            GROUP BY course_class_id
+        ) sr ON sr.course_class_id = cc.id
+        WHERE cc.semester_id = #{semesterId} AND cc.deleted = 0
+        ORDER BY selected DESC, cc.class_code ASC
+        LIMIT 10
+    </select>
+
+    <!-- 起始时间之后选课记录按天分组 -->
+    <select id="selectDailySelection" resultType="com.dxxkxt.ops.vo.statistics.DailyCountVo">
+        SELECT
+            DATE_FORMAT(create_time, '%Y-%m-%d') AS date,
+            COUNT(*) AS count
+        FROM selection_record
+        WHERE create_time &gt;= #{startTime}
+        GROUP BY DATE_FORMAT(create_time, '%Y-%m-%d')
+    </select>
+
+    <!-- 各院系学生数（无学生的院系计0） -->
+    <select id="selectDeptStudentCount" resultType="com.dxxkxt.ops.vo.statistics.DeptStudentVo">
+        SELECT
+            d.dept_name AS deptName,
+            COUNT(u.id) AS count
+        FROM department d
+        LEFT JOIN major m ON m.dept_id = d.id AND m.deleted = 0
+        LEFT JOIN user u ON u.major_id = m.id AND u.user_type_dm = 1 AND u.deleted = 0
+        WHERE d.deleted = 0
+        GROUP BY d.id, d.dept_name
+        ORDER BY count DESC, d.dept_code ASC
+    </select>
+
+    <!-- 各分数段人数 -->
+    <select id="selectScoreDistribution" resultType="com.dxxkxt.ops.vo.statistics.ScoreSegmentVo">
+        SELECT
+            CASE
+                WHEN score &lt; 60 THEN '&lt;60'
+                WHEN score &lt; 70 THEN '60-69'
+                WHEN score &lt; 80 THEN '70-79'
+                WHEN score &lt; 90 THEN '80-89'
+                ELSE '90-100'
+            END AS segment,
+            COUNT(*) AS count
+        FROM score
+        WHERE status = 1 AND score IS NOT NULL
+        GROUP BY segment
+    </select>
+
+    <!-- 课程类型分布 -->
+    <select id="selectCourseTypeStat" resultType="com.dxxkxt.ops.vo.statistics.CourseTypeStatVo">
+        SELECT
+            CASE course_type
+                WHEN 0 THEN '必修'
+                WHEN 1 THEN '选修'
+                WHEN 2 THEN '通识'
+                ELSE '其他'
+            END AS type,
+            COUNT(*) AS count
+        FROM course
+        WHERE deleted = 0
+        GROUP BY course_type
+    </select>
+
+    <!-- 当前进行中/最近轮次：进行中优先，再按开始时间倒序 -->
+    <select id="selectCurrentRound" resultType="com.dxxkxt.ops.vo.statistics.RoundStatusVo">
+        SELECT
+            id AS id,
+            name AS name,
+            CASE round_type
+                WHEN 1 THEN '预选'
+                WHEN 2 THEN '补选'
+                WHEN 3 THEN '退改选'
+                ELSE '未知'
+            END AS type,
+            start_time AS startTime,
+            end_time AS endTime,
+            CASE status
+                WHEN 0 THEN '未开始'
+                WHEN 1 THEN '进行中'
+                WHEN 2 THEN '已结束'
+                ELSE '未知'
+            END AS status
+        FROM selection_round
+        WHERE deleted = 0
+        ORDER BY (status = 1) DESC, start_time DESC
+        LIMIT 1
+    </select>
+
+    <select id="countSelectionByRound" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM selection_record
+        WHERE round_id = #{roundId} AND status = 1
+    </select>
+
+    <!-- 教师课程负载Top5 -->
+    <select id="selectTeacherLoadTop" resultType="com.dxxkxt.ops.vo.statistics.TeacherLoadVo">
+        SELECT
+            u.name AS teacherName,
+            COUNT(cc.id) AS classCount,
+            IFNULL(SUM(sr.selected), 0) AS studentTotal
+        FROM course_class cc
+        JOIN user u ON u.id = cc.teacher_id
+        LEFT JOIN (
+            SELECT course_class_id, COUNT(*) AS selected
+            FROM selection_record
+            WHERE semester_id = #{semesterId} AND status = 1
+            GROUP BY course_class_id
+        ) sr ON sr.course_class_id = cc.id
+        WHERE cc.semester_id = #{semesterId} AND cc.deleted = 0
+        GROUP BY cc.teacher_id, u.name
+        ORDER BY classCount DESC, studentTotal DESC
+        LIMIT 5
+    </select>
+
+    <!-- 教师评教均分Top5 -->
+    <select id="selectTeacherRatingTop" resultType="com.dxxkxt.ops.vo.statistics.TeacherRatingVo">
+        SELECT
+            u.name AS teacherName,
+            ROUND(AVG(e.rating), 2) AS avgRating
+        FROM evaluation e
+        JOIN user u ON u.id = e.teacher_id
+        GROUP BY e.teacher_id, u.name
+        ORDER BY avgRating DESC
+        LIMIT 5
+    </select>
+</mapper>

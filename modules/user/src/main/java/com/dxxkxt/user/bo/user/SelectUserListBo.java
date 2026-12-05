@@ -1,0 +1,15 @@
+package com.dxxkxt.user.bo.user;
+
+import com.dxxkxt.common.mybatisPlus.page.PageParam;
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Data;
+
+@Data
+@Schema(description = "查询用户列表参数类")
+public class SelectUserListBo extends PageParam {
+
+    private static final long serialVersionUID = -1L;
+
+    @Schema(description = "关键字")
+    private String keyword;
+}
