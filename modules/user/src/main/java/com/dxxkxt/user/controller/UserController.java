@@ -10,6 +10,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.dxxkxt.common.core.domain.R;
 import com.dxxkxt.common.core.enums.MsgEnum;
 import com.dxxkxt.common.core.utils.ServletUtils;
+import com.dxxkxt.common.core.utils.uuid.UUidUtils;
 import com.dxxkxt.common.file.FileUtils;
 import com.dxxkxt.common.log.annotation.Log;
 import com.dxxkxt.common.log.enums.BusinessType;
@@ -18,6 +19,8 @@ import com.dxxkxt.common.ratelimiter.annotation.RateLimiter;
 import com.dxxkxt.common.ratelimiter.enums.LimitType;
 import com.dxxkxt.common.satoken.domain.LoginUserDO;
 import com.dxxkxt.common.core.utils.BeanCopyUtils;
+import com.dxxkxt.common.satoken.utils.LoginHelper;
+import com.dxxkxt.common.upload.handler.UploadProgressHandler;
 import com.dxxkxt.user.entity.UserEntity;
 import com.dxxkxt.user.bo.user.AdminAddUserBo;
 import com.dxxkxt.user.bo.user.AdminUpdateUserBo;
@@ -34,10 +37,20 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.Date;
 import java.util.List;
+import java.util.Objects;
 
 @Validated
 @RestController
@@ -218,5 +231,43 @@ public class UserController {
     public R<String> assignRole(@Valid @NotNull(message = "用户id不能为空") Long id,
                                 @Valid @NotNull(message = "角色id不能为空") Long roleId) {
         return userService.assignRole(id, roleId);
+    }
+
+    @PostMapping("/upload")
+    @Operation(summary = "上传文件")
+    public R<String> uploadFile(
+            @RequestParam("file") MultipartFile file,
+            @RequestHeader("Upload-ID") String uploadId) throws IOException {
+
+        // 1. 获取文件信息
+        long fileSize = file.getSize();
+        byte[] buffer = new byte[1024 * 1024]; // 1MB缓冲区
+
+        // 2. 创建目标文件
+        Path uploadDir = Paths.get("D:/HJL/大学选课系统/dxxkxt/avatar");
+        if (!Files.exists(uploadDir)) {
+            Files.createDirectories(uploadDir);
+        }
+        LoginUserDO loginUserDO = LoginHelper.getLoginUser();
+        String newFileName = loginUserDO.getUsername() + UUidUtils.simpleUUID() + "." + FileUtils.getExtension(file);
+        Path filePath = uploadDir.resolve(newFileName);
+
+        // 3. 带进度监控的写入
+        try (InputStream is = file.getInputStream();
+             OutputStream os = Files.newOutputStream(filePath)) {
+
+            long totalRead = 0;
+            int bytesRead;
+            while ((bytesRead = is.read(buffer)) != -1) {
+                os.write(buffer, 0, bytesRead);
+                totalRead += bytesRead;
+
+                // 计算并推送进度
+                int progress = (int) ((totalRead * 100) / fileSize);
+                UploadProgressHandler.sendProgress(uploadId, progress);
+            }
+        }
+        String url = "D:/HJL/大学选课系统/dxxkxt/avatar/" + newFileName;
+        return R.ok("上传完成!", url);
     }
 }
