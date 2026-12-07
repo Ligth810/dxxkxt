@@ -17,6 +17,12 @@ public class UpdateInfoBo implements Serializable {
     @Size(min = 2, max = 10, message = "用户昵称长度为2-10字符")
     private String name;
 
+    @Schema(description = "用户手机号")
+    private String phone;
+
+    @Schema(description = "用户邮箱")
+    private String email;
+
     @Schema(description = "性别")
     private Long sex;
 

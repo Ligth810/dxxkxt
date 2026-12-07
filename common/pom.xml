@@ -25,6 +25,5 @@
         <module>common-thread</module>
         <module>common-web</module>
         <module>common-json</module>
-        <module>upload</module>
     </modules>
 </project>

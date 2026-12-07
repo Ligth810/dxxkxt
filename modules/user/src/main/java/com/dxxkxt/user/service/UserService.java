@@ -83,31 +83,6 @@ public interface UserService {
     R<GetUserByIdVo> getUserById(Long id);
 
     /**
-     * @description 添加用户到redis
-     * @author 黄家力
-     * @date 2025/12/28 下午8:56
-     * @return R<String>
-     */
-    R<String> addUserToRedis();
-
-    /**
-     * @description 从redis获取用户列表
-     * @author 黄家力
-     * @date 2025/12/28 下午8:56
-     * @return R<List<UserEntity>>
-     */
-    R<List<UserEntity>> getUserListFromRedis();
-
-    /**
-     * @description 根据id获取用户信息
-     * @author 黄家力
-     * @date 2025/12/28 下午8:56
-     * @param id
-     * @return R<UserEntity>
-     */
-    R<UserEntity> getUserByIdFromRedis(Long id);
-
-    /**
      * @description 更新用户信息
      * @author 黄家力
      * @date 2025/12/28 下午8:57
@@ -115,6 +90,13 @@ public interface UserService {
      * @return R<String>
      */
     R<String> updateUserInfo(UpdateInfoBo bo);
+
+    /**
+     * @description 更新当前登录用户头像
+     * @param userPic 头像相对路径（/avatar/xxx.jpg）
+     * @return R<String>
+     */
+    R<String> updateAvatar(String userPic);
 
     /**
      * @description 管理员新增用户

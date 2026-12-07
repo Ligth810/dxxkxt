@@ -1,4 +1,4 @@
-package com.dxxkxt.common.upload.config;
+package com.dxxkxt.common.config;
 
 import jakarta.servlet.MultipartConfigElement;
 import org.springframework.boot.web.servlet.MultipartConfigFactory;

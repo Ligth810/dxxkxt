@@ -31,6 +31,10 @@ spring:
       max-file-size: 3MB        # 单个文件最大大小
       max-request-size: 30MB    # 整个请求最大大小
 
+# 文件上传目录
+upload:
+  avatar-path: D:/HJL/大学选课系统/upload/avatar
+
 # redisson 配置
 redisson:
   # redis key前缀
@@ -155,6 +159,7 @@ security:
   # 排除路径
   excludes:
     - /favicon.ico
+    - /avatar/**
     - /user/register
     - /major/listAll
     - /clazz/listAll

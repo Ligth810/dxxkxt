@@ -3,8 +3,10 @@ package com.dxxkxt.common.web.config;
 import cn.hutool.core.date.DateTime;
 import com.dxxkxt.common.core.utils.DateUtils;
 import com.dxxkxt.common.core.utils.ObjectUtils;
+import com.dxxkxt.common.web.config.properties.UploadProperties;
 import com.dxxkxt.common.web.handler.GlobalExceptionHandler;
 import com.dxxkxt.common.web.interceptor.PlusWebInvokeTimeInterceptor;
+import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.format.FormatterRegistry;
@@ -22,6 +24,9 @@ import java.util.Date;
  */
 @Configuration
 public class ResourcesConfig implements WebMvcConfigurer {
+
+    @Resource
+    private UploadProperties uploadProperties;
 
     /**
      * 注册全局拦截器。
@@ -60,6 +65,8 @@ public class ResourcesConfig implements WebMvcConfigurer {
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
+        registry.addResourceHandler("/avatar/**")
+                .addResourceLocations("file:" + uploadProperties.getAvatarPath() + "/");
     }
 
     /**

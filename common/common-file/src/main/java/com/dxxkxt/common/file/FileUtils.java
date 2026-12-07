@@ -68,6 +68,21 @@ public class FileUtils extends FileUtil {
     }
 
     /**
+     * 校验上传文件的后缀是否在白名单内（忽略大小写）
+     *
+     * @param file              表单文件
+     * @param allowedExtensions 允许的后缀白名单
+     * @return true 在白名单内
+     */
+    public static boolean isAllowedExtension(MultipartFile file, String[] allowedExtensions) {
+        if (file == null || StringUtils.isEmpty(file.getOriginalFilename()))
+        {
+            return false;
+        }
+        return MimeTypeUtils.isAllowedExtension(getExtension(file), allowedExtensions);
+    }
+
+    /**
      * 获取文件类型
      *
      * @param photoByte 文件字节码

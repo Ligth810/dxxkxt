@@ -224,25 +224,6 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public R<String> addUserToRedis() {
-        List<UserEntity> list = userMapper.selectList();
-        RedisUtils.setCacheList("userList",list);
-        return R.ok("添加成功");
-    }
-
-    @Override
-    public R<List<UserEntity>> getUserListFromRedis() {
-        List<UserEntity> list = RedisUtils.getCacheList("userList");
-        return R.ok(list);
-    }
-
-    @Override
-    public R<UserEntity> getUserByIdFromRedis(Long id) {
-        List<UserEntity> list = RedisUtils.getCacheList("userList");
-        return R.ok(list.stream().filter(user -> user.getId().equals(id)).findFirst().orElse(null));
-    }
-
-    @Override
     public R<String> updateUserInfo(UpdateInfoBo bo) {
         // 执行业务逻辑
         System.out.println("获取锁成功，执行任务...");
@@ -256,8 +237,23 @@ public class UserServiceImpl implements UserService {
         }
         user.setUpdateTime(new Date());
         userMapper.updateById(user);
-        RedisUtils.deleteObject(KeysEnum.USER_BLOOM_FILTER.getKey() + loginUser.getId());
+        // 同步刷新登录会话缓存，/user/info 立即返回新用户信息
+        BeanCopyUtils.copy(user,loginUser);
+        LoginHelper.setLoginUser(loginUser);
         return R.ok(SystemEnums.UPDATE_USERINFO_SUCCESS.getMsg());
+    }
+
+    @Override
+    public R<String> updateAvatar(String userPic) {
+        LoginUserDO loginUser = LoginHelper.getLoginUser();
+        UserEntity user = userMapper.selectById(loginUser.getId());
+        user.setUserPic(userPic);
+        user.setUpdateTime(new Date());
+        userMapper.updateById(user);
+        // 同步刷新登录会话缓存，/user/info 立即返回新头像
+        loginUser.setUserPic(userPic);
+        LoginHelper.setLoginUser(loginUser);
+        return R.ok("头像更新成功");
     }
 
     @Override
