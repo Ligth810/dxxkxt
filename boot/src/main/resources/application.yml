@@ -33,7 +33,7 @@ spring:
 
 # 文件上传目录
 upload:
-  avatar-path: D:/HJL/大学选课系统/upload/avatar
+  avatar-path: D:/HJL/大学选课系统/dxxkxt/avatar
 
 # redisson 配置
 redisson:
