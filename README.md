@@ -25,16 +25,7 @@
 - MySQL 8.x（默认 root/root@localhost:3306，见 `boot/src/main/resources/application-dev.yml`）
 - Redis（默认 localhost:6379，db 2）
 
-### 2. 初始化数据库
-
-按顺序执行（含建库、业务表与演示数据）：
-
-```sql
-dxxkxt.sql;     -- 基础框架表 + 种子账号
-business.sql;   -- 21 张业务表 + 演示数据 + user 表扩展字段
-```
-
-### 3. 打包与运行
+### 2. 打包与运行
 
 ```bash
 mvn package -DskipTests
@@ -45,14 +36,6 @@ java -jar boot/target/dxxkxt.jar
 
 - 接口文档：http://localhost:8090/doc.html
 - 前端页面：http://localhost:5173（在 `dxxkxtVue` 目录下 `npm install && npx vite`）
-
-### 4. 演示账号
-
-| 账号 | 角色 | 密码 |
-| --- | --- | --- |
-| admin | 管理员 | 123456 |
-| teacher / teacher01~10 | 教师 | 123456 |
-| student / student01~60 | 学生 | 123456 |
 
 ## 工程结构
 
