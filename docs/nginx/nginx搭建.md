@@ -244,7 +244,7 @@ server {
 ```bash
 docker rm -f dxxkxtNginx
 
-docker run -d --restart=always --name dxxkxtNginx -p 8081:81 \
+docker run -d --name dxxkxtNginx -p 8081:81 \
 -v /usr/local/nginx/cert:/etc/nginx/cert \
 -v /usr/local/nginx/conf/nginx.conf:/etc/nginx/nginx.conf:ro \
 -v /usr/local/nginx/conf/dxxkxt.conf:/etc/nginx/conf.d/dxxkxt.conf:ro \
