@@ -3,17 +3,17 @@
 ```nginx
 # HTTP（未启用跳转的那段）
 server {
-    listen       80;
+    listen       81;
     server_name  localhost;
 
     location / {
-        root   /usr/share/nginx/html/fjycxt;
+        root   /usr/share/nginx/html/dxxkxt;
         index  index.html index.htm;
         try_files $uri $uri/ /index.html;
     }
 
     location /api/ {
-        proxy_pass https://172.20.10.7:8083/;
+        proxy_pass http://172.20.10.7:8090/;
         proxy_ssl_verify off;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
@@ -26,27 +26,27 @@ server {
 ```nginx
 # HTTP 跳 HTTPS
 server {
-    listen 80;
+    listen 81;
     server_name localhost;
-    return 301 https://$host$request_uri;
+    return 301 https://$host:8443$request_uri;
 }
 
 # HTTPS 主站
 server {
-    listen 443 ssl;
+    listen 444 ssl;
     server_name localhost;
 
     ssl_certificate     /etc/nginx/cert/local.crt;
     ssl_certificate_key /etc/nginx/cert/local.key;
 
     location / {
-        root   /usr/share/nginx/html/fjycxt;
+        root   /usr/share/nginx/html/dxxkxt;
         index  index.html index.htm;
         try_files $uri $uri/ /index.html;
     }
 
     location /api/ {
-        proxy_pass https://172.20.10.7:8083/;
+        proxy_pass http://172.20.10.7:8090/;
         proxy_ssl_verify off;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
