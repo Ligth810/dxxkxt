@@ -28,7 +28,7 @@ server {
 server {
     listen 81;
     server_name localhost;
-    return 301 https://$host:8443$request_uri;
+    return 301 https://$host:8888$request_uri;
 }
 
 # HTTPS 主站

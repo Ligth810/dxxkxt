@@ -39,7 +39,7 @@ vi /usr/local/nginx/conf/dxxkxt.conf
 server {
     listen 81;
     server_name localhost;
-    return 301 https://$host:8443$request_uri;
+    return 301 https://$host:8888$request_uri;
 }
 
 # HTTPS 主站
@@ -69,7 +69,7 @@ server {
 
 > 说明：
 > - 容器内 HTTP 监听 `81`，HTTPS 监听 `444`，与 fjycxt 的 80/443 不冲突。
-> - 跳转目标写 `https://$host:8443`，因为容器 444 映射到宿主机 8443。
+> - 跳转目标写 `https://$host:8888`，因为容器 444 映射到宿主机 8888。
 > - `server_name localhost` 不用改，两个站点靠端口区分，不靠域名区分。
 > - 后端是 HTTP，所以 `proxy_pass http://172.20.10.7:8090/;`；`proxy_ssl_verify off;` 在 HTTP 反代下多余但无害，可保留。
 > - 只保留这一套（81 跳转 + 444 ssl），不要同时写 `listen 80` 静态服务，避免端口冲突。
@@ -108,8 +108,8 @@ docker pull nginx
 ```bash
 docker rm -f dxxkxtNginx 2>/dev/null
 
-docker run -d --restart=always --name dxxkxtNginx \
--p 8080:81 -p 8443:444 \
+docker run -d --name dxxkxtNginx \
+-p 8081:81 -p 8888:444 \
 -v /usr/local/nginx/cert:/etc/nginx/cert \
 -v /usr/local/nginx/conf/nginx.conf:/etc/nginx/nginx.conf:ro \
 -v /usr/local/nginx/conf/dxxkxt.conf:/etc/nginx/conf.d/dxxkxt.conf:ro \
@@ -119,8 +119,8 @@ nginx
 ```
 
 说明：
-- `-p 8080:81`：HTTP 访问端口，容器内监听 81，自动跳转到 HTTPS
-- `-p 8443:444`：HTTPS 访问端口，容器内监听 444
+- `-p 8081:81`：HTTP 访问端口，容器内监听 81，自动跳转到 HTTPS
+- `-p 8888:444`：HTTPS 访问端口，容器内监听 444
 - `-v /usr/local/nginx/html:/usr/share/nginx/html`：挂载整个 html 目录，容器内 `/usr/share/nginx/html/dxxkxt` 对应宿主机 `/usr/local/nginx/html/dxxkxt`，与 `root` 一致
 - 只挂 `dxxkxt.conf`，不挂 `default.conf`；镜像自带的默认 `default.conf` 监听 80，与你的 81/444 不冲突
 - `:ro` 只读挂载配置
@@ -147,8 +147,8 @@ docker exec -it dxxkxtNginx ls /etc/nginx/cert
 
 访问：
 
-- HTTPS：`https://172.20.10.7:8443/`
-- HTTP 会自动跳到 HTTPS：`http://172.20.10.7:8080/`
+- HTTPS：`https://172.20.10.7:8888/`
+- HTTP 会自动跳到 HTTPS：`http://172.20.10.7:8081/`
 
 浏览器提示自签证书不受信任，点"高级" → "继续前往"即可。
 
@@ -180,8 +180,8 @@ tail -f /usr/local/nginx/log/error.log               # 宿主机看错误日志
 
 | 坑                | 原因                                         | 解决                                                         |
 | ----------------- | -------------------------------------------- | ------------------------------------------------------------ |
-| 端口对不上        | `listen 81/444` 但映射写成 `8080:8080/8443:8443` | 映射必须 `-p 8080:81 -p 8443:444`                          |
-| 跳转端口错        | `return 301 https://$host$request_uri` 没带端口 | 写 `https://$host:8443$request_uri`                       |
+| 端口对不上        | `listen 81/444` 但映射写成 `8081:81/8444:8444` | 映射必须 `-p 8081:81 -p 8888:444`                          |
+| 跳转端口错        | `return 301 https://$host$request_uri` 没带端口 | 写 `https://$host:8888$request_uri`                       |
 | 403 Forbidden     | `index.html` 在 `dist/` 里，不在 html 根目录 | `cp -a dist/. html/dxxkxt/`                                  |
 | 刷新 404          | 缺 `try_files`                               | `try_files $uri $uri/ /index.html;`                          |
 | 接口拿不到        | 反代协议/端口不对                            | 后端是 HTTP 用 `http://172.20.10.7:8090/`                    |
@@ -244,7 +244,7 @@ server {
 ```bash
 docker rm -f dxxkxtNginx
 
-docker run -d --restart=always --name dxxkxtNginx -p 8080:81 \
+docker run -d --restart=always --name dxxkxtNginx -p 8081:81 \
 -v /usr/local/nginx/cert:/etc/nginx/cert \
 -v /usr/local/nginx/conf/nginx.conf:/etc/nginx/nginx.conf:ro \
 -v /usr/local/nginx/conf/dxxkxt.conf:/etc/nginx/conf.d/dxxkxt.conf:ro \
@@ -253,7 +253,7 @@ docker run -d --restart=always --name dxxkxtNginx -p 8080:81 \
 nginx
 ```
 
-> 只映射 `8080:81`，因为现在只监听 81。
+> 只映射 `8081:81`，因为现在只监听 81。
 
 ---
 
@@ -265,20 +265,20 @@ docker exec -it dxxkxtNginx nginx -t
 docker exec -it dxxkxtNginx ls /usr/share/nginx/html/dxxkxt
 ```
 
-访问 `http://172.20.10.7:8080/`。
+访问 `http://172.20.10.7:8081/`。
 
 ---
 
 ## 如果不想重建容器
 
-如果你当初两个端口都映射了（`-p 8080:81 -p 8443:444`），那不用重建，只改 `dxxkxt.conf`，然后：
+如果你当初两个端口都映射了（`-p 8081:81 -p 8888:444`），那不用重建，只改 `dxxkxt.conf`，然后：
 
 ```bash
 docker exec -it dxxkxtNginx nginx -t
 docker exec -it dxxkxtNginx nginx -s reload
 ```
 
-访问 `http://172.20.10.7:8080/` 就行。
+访问 `http://172.20.10.7:8081/` 就行。
 
 ---
 
@@ -287,8 +287,8 @@ docker exec -it dxxkxtNginx nginx -s reload
 | 项目           | HTTPS 时                         | 改回 HTTP                      |
 | -------------- | -------------------------------- | ------------------------------ |
 | `dxxkxt.conf`  | 两个 server（81 跳转 + 444 ssl） | 一个 server（listen 81）       |
-| 容器映射       | `-p 8080:81 -p 8443:444`         | `-p 8080:81`                   |
-| 访问           | `https://172.20.10.7:8443/`      | `http://172.20.10.7:8080/`     |
+| 容器映射       | `-p 8081:81 -p 8888:444`         | `-p 8081:81`                   |
+| 访问           | `https://172.20.10.7:8888/`      | `http://172.20.10.7:8081/`     |
 | 证书           | 需要                             | 可以留着，不影响               |
 
-改完 `dxxkxt.conf`，重建容器，访问 `http://172.20.10.7:8080/` 就回到 HTTP 了。
+改完 `dxxkxt.conf`，重建容器，访问 `http://172.20.10.7:8081/` 就回到 HTTP 了。
